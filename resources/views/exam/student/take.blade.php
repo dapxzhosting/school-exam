@@ -36,12 +36,17 @@ for(let i=0;i<total;i++)paint(i);
 // Anti-curang: batas pelanggaran ditentukan server
 function violation(type){
  if(Date.now()-lastV<2000) return; lastV=Date.now();
- fetch("{{ route('siswa.pelanggaran',$session) }}",{method:'POST',headers:H,body:JSON.stringify({type})})
- .then(r=>r.json()).then(d=>{
+ fetch("{{ route('siswa.pelanggaran',$session) }}",{method:'POST',headers:H,body:JSON.stringify({type}),keepalive:true})
+ .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{
   if(d.finished){location.href="{{ route('siswa.index') }}";return;}
   const w=document.getElementById('warn');
   w.textContent='Pelanggaran '+d.count+' dari '+d.max+': jangan meninggalkan halaman ujian. Pada pelanggaran ke-'+d.max+' ujian otomatis dikumpulkan.';
   showVio(d);
+ }).catch(error=>{
+  console.error('Gagal mencatat pelanggaran ujian:',error);
+  const w=document.getElementById('warn');
+  w.className='alert alert-danger mt-3';
+  w.textContent='Pelanggaran tidak dapat dikirim ke server. Hubungi pengawas ujian.';
  });
 }
 let pageAway=document.hidden||document.visibilityState==='hidden'||!document.hasFocus();
@@ -52,8 +57,14 @@ function checkPageState(){
  pageAway=away;
 }
 document.addEventListener('visibilitychange',checkPageState);
-window.addEventListener('blur',checkPageState);
-window.addEventListener('focus',checkPageState);
+window.addEventListener('blur',()=>{
+ if(!pageAway)violation('keluar_jendela');
+ pageAway=true;
+});
+window.addEventListener('focus',()=>{
+ pageAway=false;
+ checkPageState();
+});
 // Fallback for extensions that suppress visibilitychange but leave hasFocus intact.
 setInterval(checkPageState,1000);
 const el=document.getElementById('timer'), f=document.getElementById('fin');

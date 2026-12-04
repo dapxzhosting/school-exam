@@ -84,4 +84,19 @@ class ExamFlowTest extends TestCase {
         $this->assertTrue($this->postJson(route('siswa.pelanggaran', $s))->json('finished'));
         $this->assertNotNull($s->fresh()->finished_at);
     }
+    public function test_teacher_rekap_shows_student_violations(): void {
+        [$e, , , $student] = $this->world();
+        $s = ExamSession::create(['exam_id' => $e->id, 'user_id' => $student->id, 'started_at' => now()]);
+
+        $this->actingAs($student)
+            ->postJson(route('siswa.pelanggaran', $s), ['type' => 'keluar_jendela'])
+            ->assertOk()
+            ->assertJsonPath('count', 1);
+
+        $teacher = User::findOrFail($e->user_id);
+        $this->actingAs($teacher)
+            ->get(route('guru.rekap', $e))
+            ->assertOk()
+            ->assertSee('1x');
+    }
 }
