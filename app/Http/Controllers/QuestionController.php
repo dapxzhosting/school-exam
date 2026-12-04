@@ -13,7 +13,8 @@ class QuestionController extends Controller {
             'options' => 'exclude_unless:type,mcq|required|array',
             'options.*' => 'nullable|string|max:500',
             'correct' => 'exclude_unless:type,mcq|required|integer',
-        ], [
+            'image' => 'nullable|' . QuestionImageController::RULE,
+        ], QuestionImageController::MESSAGES + [
             'subject_id.required' => 'Pilih mata pelajaran.', 'body.required' => 'Teks soal wajib diisi.',
             'points.required' => 'Poin wajib diisi.', 'correct.required' => 'Pilih jawaban yang benar.',
         ]);
@@ -23,9 +24,10 @@ class QuestionController extends Controller {
             if ($opts->count() < 2) return back()->withInput()->withErrors(['options' => 'Isi minimal 2 opsi jawaban.']);
             if (!$opts->has((int) $d['correct'])) return back()->withInput()->withErrors(['correct' => 'Jawaban benar harus berada pada opsi yang terisi.']);
         }
-        DB::transaction(function () use ($d, $opts) {
+        DB::transaction(function () use ($d, $opts, $r) {
             $q = Question::create(['user_id' => auth()->id(), 'subject_id' => $d['subject_id'], 'type' => $d['type'], 'body' => $d['body'], 'points' => $d['points']]);
             if ($d['type'] === 'mcq') foreach ($opts as $i => $label) $q->options()->create(['label' => $label, 'is_correct' => $i === (int) $d['correct']]);
+            if ($r->hasFile('image')) QuestionImageController::save($q, $r->file('image'));
         });
         return redirect()->route('guru.soal')->with('status', 'Soal berhasil disimpan.');
     }

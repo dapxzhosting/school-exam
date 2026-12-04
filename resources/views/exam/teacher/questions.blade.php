@@ -1,7 +1,7 @@
 <x-app-layout><x-slot name="header"><h1 class="h3 fw-bold mb-1">Bank Soal</h1><p class="text-secondary mb-0">Buat soal sekali, pakai di banyak ujian.</p></x-slot>
 <div class="row g-4">
  <div class="col-lg-7">
-  <form method="POST" action="{{ route('guru.soal.simpan') }}" class="card p-4">@csrf
+  <form method="POST" action="{{ route('guru.soal.simpan') }}" class="card p-4" enctype="multipart/form-data">@csrf
    <h2 class="h5 mb-3"><i class="bi bi-plus-circle text-primary me-1"></i>Soal baru</h2>
    @if($errors->any())<div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
    <div class="row g-3 mb-3">
@@ -10,6 +10,7 @@
     <div class="col-sm-3"><label class="form-label small text-secondary">Poin</label><input type="number" name="points" min="1" max="100" value="{{ old('points',10) }}" class="form-control"></div>
    </div>
    <div class="mb-3"><label class="form-label small text-secondary">Teks soal</label><textarea name="body" rows="4" required class="form-control" placeholder="Tulis pertanyaan di sini...">{{ old('body') }}</textarea></div>
+   <div class="mb-3"><label class="form-label small text-secondary">Gambar soal (opsional) — JPG, PNG, WEBP, atau GIF, maks. 1 MB</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control"></div>
    <div id="mcq" class="mb-3"><label class="form-label small text-secondary">Opsi jawaban — pilih bulatan pada jawaban yang benar. Opsi kosong diabaikan.</label><div id="opts" class="vstack gap-2"></div><button type="button" id="add" class="btn btn-link btn-sm px-0 mt-1">+ Tambah opsi</button></div>
    <button class="btn btn-primary btn-lg w-100">Simpan soal</button>
   </form>
@@ -36,7 +37,12 @@
     <div class="qi border rounded-3 p-3" data-subject="{{ $q->subject_id }}" data-type="{{ $q->type }}">
      <div class="mb-2"><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ $q->subject->name }}</span> <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">{{ $q->type==='mcq' ? 'PG' : 'Esai' }} · {{ $q->points }} poin</span></div>
      <div class="small">{{ \Illuminate\Support\Str::limit($q->body,140) }}</div>
+     @if($q->image_mime)<img src="{{ route('soal.gambar',$q) }}" alt="Gambar soal" loading="lazy" class="mt-2 rounded border" style="max-height:7rem;max-width:100%">@endif
      @if($q->type==='mcq')<ul class="list-unstyled small mt-2 mb-0">@foreach($q->options as $o)<li class="{{ $o->is_correct ? 'text-success fw-semibold' : 'text-secondary' }}">{{ $o->is_correct ? '✓' : '•' }} {{ $o->label }}</li>@endforeach</ul>@endif
+     <div class="d-flex align-items-center gap-3 mt-2">
+      <form method="POST" action="{{ route('guru.soal.gambar',$q) }}" enctype="multipart/form-data" class="d-inline">@csrf<label class="btn btn-link btn-sm p-0 mb-0" title="{{ $q->image_mime ? 'Ganti gambar' : 'Tambah gambar' }}" style="cursor:pointer"><i class="bi bi-image"></i><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" class="d-none" onchange="this.form.submit()"></label></form>
+      @if($q->image_mime)<form method="POST" action="{{ route('guru.soal.gambar.hapus',$q) }}" class="d-inline" data-title="Hapus gambar soal?" data-confirm="Gambar dihapus dari soal ini. Teks soal tidak berubah." data-variant="danger" data-icon="image" data-ok-text="Ya, hapus">@csrf @method('DELETE')<button class="btn btn-link btn-sm text-danger p-0" title="Hapus gambar"><i class="bi bi-x-circle"></i></button></form>@endif
+     </div>
      <div class="d-flex justify-content-between mt-2"><button type="button" class="btn btn-link btn-sm p-0 js-qv" data-q="{{ json_encode($previewData) }}">Lihat</button>
       <form method="POST" action="{{ route('guru.soal.hapus',$q) }}" data-title="Hapus soal ini?" data-confirm="Soal dihapus permanen. Soal yang sudah dipakai di ujian tidak bisa dihapus." data-variant="danger" data-icon="trash3" data-ok-text="Ya, hapus">@csrf @method('DELETE')<button class="btn btn-link btn-sm text-danger p-0">Hapus</button></form></div>
     </div>

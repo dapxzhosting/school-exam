@@ -41,7 +41,7 @@ class StudentExamController extends Controller {
     function answer(Request $r, ExamSession $session) {
         $this->own($session);
         if ($session->finished_at || $session->expired()) return response()->json(['ok' => false], 409);
-        $d = $r->validate(['question_id' => 'required|integer', 'option_id' => 'nullable|integer', 'text' => 'nullable|string']);
+        $d = $r->validate(['question_id' => 'required|integer', 'option_id' => 'nullable|integer', 'text' => 'nullable|string|max:10000']);
         abort_unless($session->exam->questions()->whereKey($d['question_id'])->exists(), 422);
         if (!empty($d['option_id'])) abort_unless(QuestionOption::where('id', $d['option_id'])->where('question_id', $d['question_id'])->exists(), 422);
         Answer::updateOrCreate(['exam_session_id' => $session->id, 'question_id' => $d['question_id']], ['option_id' => $d['option_id'] ?? null, 'text' => $d['text'] ?? null]);

@@ -1,5 +1,6 @@
 <x-app-layout><x-slot name="header"><a href="{{ route('guru.ujian') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Kembali</a><h1 class="h3 fw-bold mb-1 mt-1">Rekap: {{ $exam->title }}</h1></x-slot>
-<div class="d-flex justify-content-end gap-2 mb-3"><a href="{{ route('guru.analisis',$exam) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bar-chart me-1"></i>Analisis soal</a>
+<div class="d-flex justify-content-end gap-2 mb-3"><a href="{{ route('guru.pelanggaran',$exam) }}" class="btn btn-outline-danger btn-sm"><i class="bi bi-shield-exclamation me-1"></i>Log pelanggaran</a>
+ <a href="{{ route('guru.analisis',$exam) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bar-chart me-1"></i>Analisis soal</a>
  <a href="{{ route('guru.export',$exam) }}" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Unduh CSV (Excel)</a></div>
 <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
  <thead class="table-light"><tr><th class="ps-4">NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Nilai</th><th>0–100</th><th>Pelanggaran</th><th class="pe-4"></th></tr></thead>
