@@ -44,8 +44,18 @@ function violation(type){
   showVio(d);
  });
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)violation('pindah_tab');});
-window.addEventListener('blur',()=>violation('keluar_jendela'));
+let pageAway=document.hidden||document.visibilityState==='hidden'||!document.hasFocus();
+function checkPageState(){
+ const hidden=document.hidden||document.visibilityState==='hidden';
+ const away=hidden||!document.hasFocus();
+ if(away&&!pageAway)violation(hidden?'pindah_tab':'keluar_jendela');
+ pageAway=away;
+}
+document.addEventListener('visibilitychange',checkPageState);
+window.addEventListener('blur',checkPageState);
+window.addEventListener('focus',checkPageState);
+// Fallback for extensions that suppress visibilitychange but leave hasFocus intact.
+setInterval(checkPageState,1000);
 const el=document.getElementById('timer'), f=document.getElementById('fin');
 const timeURL="{{ route('siswa.waktu',$session) }}", indexURL="{{ route('siswa.index') }}";
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
