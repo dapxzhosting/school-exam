@@ -25,8 +25,8 @@
 
    Pilih referensi melalui variable picker Railway, atau ganti `MySQL-Ufiy` dengan nama service MySQL Anda. Pastikan kelima referensi database dibuat pada service aplikasi, bukan hanya pada service MySQL. Konfigurasi aplikasi juga menerima variabel standar Railway `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, dan `MYSQLPASSWORD`.
 4. Buat domain publik di **Settings → Networking → Generate Domain**.
-5. Deploy. `railway.json` membangun asset Tailwind/Vite dan menjalankan `php artisan migrate --force` otomatis sebelum aplikasi menerima request. Migrasi juga dijalankan saat proses aplikasi mulai sebagai fallback. Health check menggunakan `/up`.
-6. Buka URL Railway dan pastikan halaman login tampil. Buat user sekolah melalui mekanisme admin aplikasi; jangan gunakan akun demo di production.
+5. Deploy. `railway.json` membangun asset Tailwind/Vite, menjalankan migrasi, lalu mengisi data demo otomatis sebelum aplikasi menerima request. Proses start menjalankan perintah yang sama sebagai fallback; seeder aman dijalankan ulang dan tidak mereset password akun demo yang sudah ada. Health check menggunakan `/up`.
+6. Seeder membuat 432 siswa fiktif, satu akun guru, satu akun admin, kelas/jurusan, dan ujian contoh. Akun demo menggunakan password awal bersama `password`; ganti sebelum membagikan situs ke pengguna nyata.
 
 Gunakan database MySQL Railway untuk data production. SQLite pada filesystem container Railway tidak persisten antar-deploy/restart. Simpan `APP_KEY` dan kredensial database hanya sebagai Railway Variables, bukan di repository.
 

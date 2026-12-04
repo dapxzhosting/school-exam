@@ -10,7 +10,11 @@ class SmkSeeder extends Seeder {
         $now = now();
         foreach ([['admin@ujian.test', 'Admin', 'admin'], ['guru@ujian.test', 'Guru Demo', 'teacher']] as [$e, $n, $r]) {
             $u = User::firstOrNew(['email' => $e]);
-            $u->forceFill(['name' => $n, 'password' => $pw, 'role' => $r, 'email_verified_at' => $now])->save();
+            $attributes = ['name' => $n, 'role' => $r, 'email_verified_at' => $now];
+            if (!$u->exists) {
+                $attributes['password'] = $pw;
+            }
+            $u->forceFill($attributes)->save();
         }
         $subjects = collect(['Matematika', 'Bahasa Indonesia', 'Bahasa Inggris', 'Informatika'])->map(fn ($n) => Subject::firstOrCreate(['name' => $n]));
 
