@@ -3,9 +3,9 @@
 <div id="exam-entry" class="card p-5 text-center">
  <div class="display-4 text-primary"><i class="bi bi-arrows-fullscreen"></i></div>
  <h2 class="h4 fw-bold mt-3">{{ $session->exam->title }}</h2>
- <p class="text-secondary">Ujian ini harus dikerjakan dalam mode layar penuh. Peringatan ujian akan disertai bunyi.</p>
+ <p class="text-secondary">Klik tombol di bawah untuk masuk ke layar penuh dan mulai mengerjakan. Peringatan ujian akan disertai bunyi.</p>
  <p id="exam-entry-error" class="alert alert-danger d-none" role="alert"></p>
- <button id="exam-entry-button" type="button" class="btn btn-primary btn-lg mx-auto"><i class="bi bi-arrows-fullscreen me-2"></i>Masuk ke ujian</button>
+ <button id="exam-entry-button" type="button" class="btn btn-primary btn-lg mx-auto"><i class="bi bi-arrows-fullscreen me-2"></i>Mulai ujian dalam layar penuh</button>
 </div>
 <div id="exam-content" class="d-none">
 <div class="student-timer card p-3 mb-3 sticky-top" style="top:68px;z-index:5"><div class="d-flex justify-content-between align-items-center">
@@ -72,14 +72,20 @@ async function enterFullscreen(){
    return true;
   }catch(error){
    console.error('Gagal masuk ke layar penuh:',error);
-   showEntryError('Mode layar penuh tidak berhasil dibuka. Izinkan layar penuh di browser, lalu coba lagi.');
+   const message=!window.isSecureContext
+    ?'Layar penuh memerlukan koneksi HTTPS atau localhost.'
+    :typeof examShell.requestFullscreen!=='function'
+     ?'Browser ini tidak mendukung layar penuh. Gunakan browser terbaru.'
+     :'Layar penuh diblokir browser. Klik tombol ini langsung dan izinkan layar penuh.';
+   showEntryError(message);
    return false;
   }
 }
 document.getElementById('exam-entry-button').addEventListener('click',async()=>{
+  const fullscreenRequest=enterFullscreen();
   const audioReady=unlockWarningAudio();
   if(!audioReady)showEntryError('Browser ini tidak mendukung suara peringatan. Gunakan browser terbaru dengan audio aktif.');
-  await enterFullscreen();
+  await fullscreenRequest;
 });
 document.getElementById('vio-resume').addEventListener('click',async()=>{
   if(await enterFullscreen())bootstrap.Modal.getOrCreateInstance(document.getElementById('vio')).hide();

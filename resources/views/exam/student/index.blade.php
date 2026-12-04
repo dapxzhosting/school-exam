@@ -12,7 +12,7 @@
   <p class="text-secondary small mb-3"><i class="bi bi-book me-1"></i>{{ $e->subject->name }} <i class="bi bi-stopwatch ms-2 me-1"></i>{{ $e->duration }} menit<br><i class="bi bi-calendar-event me-1"></i>{{ $e->start_at->format('d M H:i') }} – {{ $e->end_at->format('d M H:i') }}</p>
   <div class="mt-auto">
   @if($state==='open')
-   <form method="POST" action="{{ route('siswa.start',$e) }}" class="d-flex gap-2" data-title="Mulai ujian?" data-confirm="{{ $e->title }} berlangsung {{ $e->duration }} menit. Waktu berjalan setelah kamu mulai dan tidak bisa dijeda. Berpindah tab atau jendela dicatat sebagai pelanggaran." data-variant="primary" data-icon="play-circle" data-ok-text="Mulai sekarang">@csrf
+   <form method="POST" action="{{ route('siswa.start',$e) }}" class="d-flex gap-2" data-title="Mulai ujian?" data-confirm="{{ $e->title }} berlangsung {{ $e->duration }} menit. Waktu berjalan setelah kamu mulai dan tidak bisa dijeda. Berpindah tab atau jendela dicatat sebagai pelanggaran. Setelah halaman ujian terbuka, klik tombol layar penuh untuk mulai mengerjakan." data-variant="primary" data-icon="play-circle" data-ok-text="Mulai sekarang">@csrf
     @if($e->token)<input name="token" placeholder="Token" class="form-control" style="max-width:9rem">@endif
     <button class="btn btn-primary flex-grow-1">{{ $s ? 'Lanjutkan' : 'Mulai ujian' }}</button></form>
   @elseif($state==='soon')<button class="btn btn-outline-secondary w-100" disabled>Dibuka {{ $e->start_at->format('d M H:i') }}</button>
