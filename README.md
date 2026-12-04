@@ -4,7 +4,7 @@ Aplikasi ujian sekolah berbasis Laravel 12, Blade, dan Tailwind CSS 4.
 
 ## Pengembangan lokal
 
-Persyaratan: PHP 8.2+, Composer, Node.js, dan npm.
+Persyaratan: PHP 8.2+, Composer, Node.js 22.12+, dan npm.
 
 ```powershell
 composer install

@@ -32,7 +32,7 @@ Gunakan PostgreSQL untuk data production. SQLite pada filesystem container Railw
 
 ## Jalankan lokal
 
-Persyaratan: PHP 8.2+, Composer, Node.js, dan npm.
+Persyaratan: PHP 8.2+, Composer, Node.js 22.12+, dan npm.
 
 ```powershell
 composer install
