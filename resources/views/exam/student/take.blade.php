@@ -49,7 +49,7 @@ function violation(type){
  });
 }
 let pageAway=document.hidden||document.visibilityState==='hidden'||!document.hasFocus();
-let awayReported=false,stableFrames=0,lastFrame=performance.now();
+let awayReported=false,stableFrames=0,lastFrame=performance.now(),skipNextFrameGap=false;
 function reportAway(type){
  if(awayReported)return;
  awayReported=true;stableFrames=0;violation(type);
@@ -67,13 +67,20 @@ window.addEventListener('blur',()=>{
 });
 window.addEventListener('focus',()=>{
  pageAway=false;
- checkPageState();
+ if(awayReported){
+  awayReported=false;
+  stableFrames=0;
+  skipNextFrameGap=true;
+ }
 });
 // Fallback for extensions that suppress visibilitychange but leave hasFocus intact.
 setInterval(checkPageState,1000);
 // Background tabs pause animation frames even when visibility events are blocked.
 function checkFrameGap(now){
- if(now-lastFrame>3000)reportAway('frame_pause');
+ const gap=now-lastFrame;
+ const reportGap=gap>3000&&!skipNextFrameGap;
+ skipNextFrameGap=false;
+ if(reportGap)reportAway('frame_pause');
  lastFrame=now;
  const visible=!document.hidden&&document.visibilityState!=='hidden';
  pageAway=!visible||!document.hasFocus();
