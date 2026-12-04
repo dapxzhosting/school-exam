@@ -20,7 +20,7 @@
 </div>@endforeach
 <script>
 const total={{ $questions->count() }}, csrf=document.querySelector('meta[name=csrf-token]').content, H={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf};
-let cur=0, left={{ $remaining }}, t, lastV=0;
+let cur=0, left={{ $remaining }}, t;
 function paint(i){const b=document.getElementById('nb'+i);b.className='btn btn-sm '+(b.dataset.flag==='1'?'btn-warning':b.dataset.ans==='1'?'btn-success':'btn-outline-secondary')+(i===cur?' border-3 border-dark':'');}
 function go(n){const o=cur;document.getElementById('q'+cur).classList.add('d-none');cur=Math.max(0,Math.min(total-1,n));document.getElementById('q'+cur).classList.remove('d-none');paint(o);paint(cur);}
 function flag(i){const b=document.getElementById('nb'+i);b.dataset.flag=b.dataset.flag==='1'?'0':'1';paint(i);}
@@ -35,7 +35,6 @@ document.querySelectorAll('.q').forEach(b=>{
 for(let i=0;i<total;i++)paint(i);
 // Anti-curang: batas pelanggaran ditentukan server
 function violation(type){
- if(Date.now()-lastV<2000) return; lastV=Date.now();
  fetch("{{ route('siswa.pelanggaran',$session) }}",{method:'POST',headers:H,body:JSON.stringify({type}),keepalive:true})
  .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{
   if(d.finished){location.href="{{ route('siswa.index') }}";return;}
@@ -76,12 +75,12 @@ setInterval(checkPageState,1000);
 function checkFrameGap(now){
  if(now-lastFrame>3000)reportAway('frame_pause');
  lastFrame=now;
- const active=!document.hidden&&document.visibilityState!=='hidden'&&document.hasFocus();
- if(active){
-  pageAway=false;
+ const visible=!document.hidden&&document.visibilityState!=='hidden';
+ pageAway=!visible||!document.hasFocus();
+ if(visible){
   if(++stableFrames>=3)awayReported=false;
  }else{
-  pageAway=true;stableFrames=0;
+  stableFrames=0;
  }
  requestAnimationFrame(checkFrameGap);
 }
