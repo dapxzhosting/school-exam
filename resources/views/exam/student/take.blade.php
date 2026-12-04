@@ -78,7 +78,7 @@ setInterval(checkPageState,1000);
 // Background tabs pause animation frames even when visibility events are blocked.
 function checkFrameGap(now){
  const gap=now-lastFrame;
- const reportGap=gap>3000&&!skipNextFrameGap;
+ const reportGap=gap>500&&!skipNextFrameGap;
  skipNextFrameGap=false;
  if(reportGap)reportAway('frame_pause');
  lastFrame=now;
