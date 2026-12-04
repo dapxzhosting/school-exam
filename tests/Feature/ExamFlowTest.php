@@ -32,6 +32,17 @@ class ExamFlowTest extends TestCase {
             ->assertSee('subject-filter')
             ->assertSee('type-filter');
     }
+    public function test_siswa_harus_mengaktifkan_layar_penuh_dan_suara_sebelum_mengerjakan(): void {
+        [$exam, , , $student] = $this->world();
+        $session = ExamSession::create(['exam_id' => $exam->id, 'user_id' => $student->id, 'started_at' => now()]);
+
+        $this->actingAs($student)
+            ->get(route('siswa.show', $session))
+            ->assertOk()
+            ->assertSee('Masuk ke ujian')
+            ->assertSee('requestFullscreen', false)
+            ->assertSee('playWarningSound', false);
+    }
     public function test_siswa_kelas_lain_tidak_bisa_mulai(): void {
         [$e, , , , $b] = $this->world();
         $this->actingAs($b)->post(route('siswa.start', $e), ['token' => 'TKN'])->assertForbidden();

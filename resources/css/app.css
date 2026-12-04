@@ -44,6 +44,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .question-nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .35rem; scrollbar-width: thin; }
 .question-nav .btn { flex: 0 0 2.5rem; }
 .student-timer { background: rgb(255 255 255 / 94%); backdrop-filter: blur(12px); }
+#exam-shell:fullscreen { box-sizing: border-box; width: 100%; height: 100%; overflow-y: auto; padding: 1rem; background: #f5f7fb; }
+#exam-shell:fullscreen .student-timer { top: 0 !important; }
 
 /* Tailwind-styled component classes retained by existing Blade forms and tables. */
 .container { width: min(100% - 2rem, 80rem); margin-inline: auto; }
