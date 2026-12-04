@@ -50,15 +50,20 @@ function violation(type){
  });
 }
 let pageAway=document.hidden||document.visibilityState==='hidden'||!document.hasFocus();
+let awayReported=false,stableFrames=0,lastFrame=performance.now();
+function reportAway(type){
+ if(awayReported)return;
+ awayReported=true;stableFrames=0;violation(type);
+}
 function checkPageState(){
  const hidden=document.hidden||document.visibilityState==='hidden';
  const away=hidden||!document.hasFocus();
- if(away&&!pageAway)violation(hidden?'pindah_tab':'keluar_jendela');
+ if(away&&!pageAway)reportAway(hidden?'pindah_tab':'keluar_jendela');
  pageAway=away;
 }
 document.addEventListener('visibilitychange',checkPageState);
 window.addEventListener('blur',()=>{
- if(!pageAway)violation('keluar_jendela');
+ if(!pageAway)reportAway('keluar_jendela');
  pageAway=true;
 });
 window.addEventListener('focus',()=>{
@@ -67,6 +72,20 @@ window.addEventListener('focus',()=>{
 });
 // Fallback for extensions that suppress visibilitychange but leave hasFocus intact.
 setInterval(checkPageState,1000);
+// Background tabs pause animation frames even when visibility events are blocked.
+function checkFrameGap(now){
+ if(now-lastFrame>3000)reportAway('frame_pause');
+ lastFrame=now;
+ const active=!document.hidden&&document.visibilityState!=='hidden'&&document.hasFocus();
+ if(active){
+  pageAway=false;
+  if(++stableFrames>=3)awayReported=false;
+ }else{
+  pageAway=true;stableFrames=0;
+ }
+ requestAnimationFrame(checkFrameGap);
+}
+requestAnimationFrame(checkFrameGap);
 const el=document.getElementById('timer'), f=document.getElementById('fin');
 const timeURL="{{ route('siswa.waktu',$session) }}", indexURL="{{ route('siswa.index') }}";
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
