@@ -8,6 +8,16 @@
         : ['guru.soal' => ['Bank Soal', 'collection'], 'guru.ujian' => ['Ujian', 'clipboard2-check'], 'guru.kelas' => ['Kelas', 'people'], 'guru.data' => ['Data', 'database']];
 @endphp
 <header class="app-header sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+@isset($examBar)
+    {{-- Mode ujian: waktu di paling atas, tanpa menu dan tombol keluar. Nama akun tetap di pojok kanan. --}}
+    <div class="mx-auto flex max-w-7xl items-center gap-3 px-3 py-2 sm:px-6 lg:px-8">
+        <div class="min-w-0 flex-1">{{ $examBar }}</div>
+        <div class="flex shrink-0 items-center gap-2">
+            <div class="text-right leading-tight"><div class="max-w-24 truncate text-xs font-semibold text-slate-800 sm:max-w-40 sm:text-sm">{{ auth()->user()->name }}</div><div class="hidden text-xs text-slate-500 sm:block">Siswa</div></div>
+            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-indigo-50 font-bold text-indigo-700">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+        </div>
+    </div>
+@else
     <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
         <a href="{{ auth()->user()->role === 'student' ? route('siswa.index') : route('guru.ujian') }}" class="flex shrink-0 items-center gap-3 text-slate-900 no-underline">
             <span class="grid size-10 place-items-center rounded-2xl bg-indigo-600 text-lg text-white shadow-lg shadow-indigo-200"><i class="bi bi-mortarboard-fill"></i></span>
@@ -29,6 +39,7 @@
             </form>
         </div>
     </div>
+@endisset
 </header>
 <main class="mx-auto min-h-[calc(100vh-7rem)] max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
     @isset($header)<div class="mb-6">{{ $header }}</div>@endisset

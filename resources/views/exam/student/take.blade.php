@@ -1,7 +1,11 @@
 <x-app-layout><x-slot name="header"><h1 class="h4 fw-bold mb-0">{{ $session->exam->title }}</h1></x-slot>
-<div class="student-timer card p-3 mb-3 sticky-top" style="top:68px;z-index:5"><div class="d-flex justify-content-between align-items-center">
- <div class="text-secondary"><i class="bi bi-stopwatch me-1"></i>Sisa waktu <span id="timer" class="fs-4 fw-bold font-monospace text-dark ms-1"></span></div>
- <form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form></div></div>
+<x-slot name="examBar">
+ <div class="d-flex align-items-center gap-2 gap-sm-3">
+  <div class="text-truncate fw-semibold d-none d-lg-block" style="max-width:22rem">{{ $session->exam->title }}</div>
+  <div class="ms-lg-auto d-flex align-items-center gap-2 text-secondary"><i class="bi bi-stopwatch fs-5"></i><span class="small d-none d-sm-inline">Sisa waktu</span><span id="timer" class="fw-bold font-monospace text-dark" style="font-size:1.55rem;line-height:1"></span></div>
+  <form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form>
+ </div>
+</x-slot>
 <div id="warn" class="d-none"></div>
 <div class="modal fade" id="vio" tabindex="-1" data-bs-backdrop="static"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0 text-center p-4">
  <div class="display-4 text-danger"><i class="bi bi-exclamation-octagon"></i></div><h5 class="fw-bold mt-2">Peringatan pelanggaran</h5>
@@ -119,7 +123,18 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 .q textarea.form-control{font-size:1.2rem;line-height:1.8rem}
 .q .btn{font-size:1.05rem;min-height:2.9rem;padding:.6rem 1.2rem}
 .question-nav .btn{font-size:1rem;min-height:2.6rem;width:3rem!important}
-@media (max-width:576px){.q>p,.q>p .fw-bold{font-size:1.2rem;line-height:1.85rem}.q .list-group-item{font-size:1.1rem}}
+/* Tampilan HP: soal, opsi, dan tombol dibuat lebih besar */
+@media (max-width:576px){
+ .q.card{padding:1.1rem!important}
+ .q>p,.q>p .fw-bold{font-size:1.55rem;line-height:2.25rem}
+ .q .list-group-item{font-size:1.35rem;line-height:1.95rem;padding:1.15rem 1rem;gap:.9rem!important}
+ .q .form-check-input{width:1.7rem;height:1.7rem}
+ .q textarea.form-control{font-size:1.3rem;line-height:1.9rem}
+ .q .btn{font-size:1.2rem;min-height:3.3rem}
+ .question-nav .btn{font-size:1.1rem;min-height:2.9rem;width:3.2rem!important;flex-basis:3.2rem}
+ #timer{font-size:1.45rem!important}
+}
+.opt-letter{font-weight:700;color:#4f46e5;margin-right:.45rem}
 /* Soal tidak bisa diseleksi/disalin (kolom jawaban esai tetap bisa diketik) */
 .q,.q *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .q textarea{-webkit-user-select:text;user-select:text}
@@ -207,6 +222,11 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
   markAnswered(box);
  });
  document.querySelectorAll('.q textarea').forEach(t=>t.maxLength=10000);
+ // Huruf A–E di depan opsi pilihan ganda (mengikuti urutan tampil, termasuk bila opsi diacak)
+ boxes.forEach(b=>b.querySelectorAll('.list-group-item>span').forEach((sp,i)=>{
+  if(sp.querySelector('.opt-letter'))return;
+  const l=document.createElement('span');l.className='opt-letter';l.textContent=String.fromCharCode(65+i)+'.';sp.prepend(l);
+ }));
 
  // ---------- tombol "Selesai": jangan selesai kalau masih ada jawaban belum terkirim ----------
  const fin=$('fin'), nativeSubmit=fin.submit.bind(fin);
@@ -303,4 +323,3 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 })();
 </script>
 </x-app-layout>
-git

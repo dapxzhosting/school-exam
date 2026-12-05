@@ -21,7 +21,7 @@ class QuestionController extends Controller {
         // Opsi kosong diabaikan; kunci array = nomor opsi yang dikirim form.
         $opts = collect($d['options'] ?? [])->map(fn ($v) => trim((string) $v))->filter(fn ($v) => $v !== '');
         if ($d['type'] === 'mcq') {
-            if ($opts->count() < 2) return back()->withInput()->withErrors(['options' => 'Isi minimal 2 opsi jawaban.']);
+            if ($opts->count() !== 5) return back()->withInput()->withErrors(['options' => 'Pilihan ganda harus memiliki 5 opsi (A–E) yang terisi semua.']);
             if (!$opts->has((int) $d['correct'])) return back()->withInput()->withErrors(['correct' => 'Jawaban benar harus berada pada opsi yang terisi.']);
         }
         DB::transaction(function () use ($d, $opts, $r) {

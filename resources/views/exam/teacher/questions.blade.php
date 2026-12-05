@@ -11,7 +11,7 @@
    </div>
    <div class="mb-3"><label class="form-label small text-secondary">Teks soal</label><textarea name="body" rows="4" required class="form-control" placeholder="Tulis pertanyaan di sini...">{{ old('body') }}</textarea></div>
    <div class="mb-3"><label class="form-label small text-secondary">Gambar soal (opsional) — JPG, PNG, WEBP, atau GIF, maks. 1 MB</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control"></div>
-   <div id="mcq" class="mb-3"><label class="form-label small text-secondary">Opsi jawaban — pilih bulatan pada jawaban yang benar. Opsi kosong diabaikan.</label><div id="opts" class="vstack gap-2"></div><button type="button" id="add" class="btn btn-link btn-sm px-0 mt-1">+ Tambah opsi</button></div>
+   <div id="mcq" class="mb-3"><label class="form-label small text-secondary">Opsi jawaban A–E — isi kelima opsi, lalu pilih bulatan pada jawaban yang benar.</label><div id="opts" class="vstack gap-2"></div></div>
    <button class="btn btn-primary btn-lg w-100">Simpan soal</button>
   </form>
  </div>
@@ -38,7 +38,7 @@
      <div class="mb-2"><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ $q->subject->name }}</span> <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">{{ $q->type==='mcq' ? 'PG' : 'Esai' }} · {{ $q->points }} poin</span></div>
      <div class="small">{{ \Illuminate\Support\Str::limit($q->body,140) }}</div>
      @if($q->image_mime)<img src="{{ route('soal.gambar',$q) }}" alt="Gambar soal" loading="lazy" class="mt-2 rounded border" style="max-height:7rem;max-width:100%">@endif
-     @if($q->type==='mcq')<ul class="list-unstyled small mt-2 mb-0">@foreach($q->options as $o)<li class="{{ $o->is_correct ? 'text-success fw-semibold' : 'text-secondary' }}">{{ $o->is_correct ? '✓' : '•' }} {{ $o->label }}</li>@endforeach</ul>@endif
+     @if($q->type==='mcq')<ul class="list-unstyled small mt-2 mb-0">@foreach($q->options as $o)<li class="{{ $o->is_correct ? 'text-success fw-semibold' : 'text-secondary' }}">{{ $o->is_correct ? '✓' : '•' }} {{ chr(65 + $loop->index) }}. {{ $o->label }}</li>@endforeach</ul>@endif
      <div class="d-flex align-items-center gap-3 mt-2">
       <form method="POST" action="{{ route('guru.soal.gambar',$q) }}" enctype="multipart/form-data" class="d-inline">@csrf<label class="btn btn-link btn-sm p-0 mb-0" title="{{ $q->image_mime ? 'Ganti gambar' : 'Tambah gambar' }}" style="cursor:pointer"><i class="bi bi-image"></i><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" class="d-none" onchange="this.form.submit()"></label></form>
       @if($q->image_mime)<form method="POST" action="{{ route('guru.soal.gambar.hapus',$q) }}" class="d-inline" data-title="Hapus gambar soal?" data-confirm="Gambar dihapus dari soal ini. Teks soal tidak berubah." data-variant="danger" data-icon="image" data-ok-text="Ya, hapus">@csrf @method('DELETE')<button class="btn btn-link btn-sm text-danger p-0" title="Hapus gambar"><i class="bi bi-x-circle"></i></button></form>@endif
@@ -56,19 +56,19 @@
 <script>
 @php
  $oldQuestionOptions = old('options');
- if (!is_array($oldQuestionOptions)) $oldQuestionOptions = array_fill(0, 4, '');
+ if (!is_array($oldQuestionOptions)) $oldQuestionOptions = array_fill(0, 5, '');
 @endphp
 const oldOpts=@json($oldQuestionOptions);
 const oldCorrect={{ (int) old('correct', 0) }};
 const optsBox=document.getElementById('opts'); let n=0;
 function addOpt(v,checked){
- if(n>=6) return; const i=n++, L=String.fromCharCode(65+i), d=document.createElement('div');
+ if(n>=5) return; const i=n++, L=String.fromCharCode(65+i), d=document.createElement('div');
  d.className='input-group';
  d.innerHTML='<div class="input-group-text"><input class="form-check-input mt-0" type="radio" name="correct" value="'+i+'"'+(checked?' checked':'')+'></div><span class="input-group-text fw-semibold">'+L+'</span><input name="options['+i+']" class="form-control" placeholder="Opsi '+L+'">';
  d.querySelector('input[name^=options]').value=v||''; optsBox.appendChild(d);
 }
-Object.values(oldOpts).forEach((v,i)=>addOpt(v,i===oldCorrect));
-document.getElementById('add').onclick=()=>addOpt('',false);
+Object.values(oldOpts).slice(0,5).forEach((v,i)=>addOpt(v,i===oldCorrect));
+while(n<5)addOpt('',false); // selalu tampil 5 opsi (A–E)
 const type=document.getElementById('type'), mcq=document.getElementById('mcq');
 type.onchange=()=>mcq.classList.toggle('d-none',type.value!=='mcq'); type.onchange();
 const questionSearch=document.getElementById('q-search'), subjectFilter=document.getElementById('subject-filter'), typeFilter=document.getElementById('type-filter');
@@ -90,6 +90,6 @@ typeFilter.addEventListener('change',filterQuestions);
  <div class="modal-body"><p class="small text-secondary" id="qv-s"></p><p style="white-space:pre-line" id="qv-b"></p><ul class="list-group" id="qv-o"></ul></div></div></div></div>
 <script>
 document.querySelectorAll('.js-qv').forEach(b=>b.onclick=()=>{const d=JSON.parse(b.dataset.q);document.getElementById('qv-s').textContent=d.s+' · '+d.t+' · '+d.p+' poin';document.getElementById('qv-b').textContent=d.b;
- const ul=document.getElementById('qv-o');ul.innerHTML='';(d.o||[]).forEach(o=>{const li=document.createElement('li');li.className='list-group-item'+(o.c?' list-group-item-success fw-semibold':'');li.textContent=(o.c?'✓ ':'')+o.l;ul.appendChild(li);});
+ const ul=document.getElementById('qv-o');ul.innerHTML='';(d.o||[]).forEach((o,i)=>{const li=document.createElement('li');li.className='list-group-item'+(o.c?' list-group-item-success fw-semibold':'');li.textContent=(o.c?'✓ ':'')+String.fromCharCode(65+i)+'. '+o.l;ul.appendChild(li);});
  bootstrap.Modal.getOrCreateInstance(document.getElementById('qv')).show();});
 </script></x-app-layout>
