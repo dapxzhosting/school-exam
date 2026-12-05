@@ -14,7 +14,7 @@
         <div class="min-w-0 flex-1">{{ $examBar }}</div>
         <div class="flex shrink-0 items-center gap-2">
             <div class="text-right leading-tight"><div class="max-w-24 truncate text-xs font-semibold text-slate-800 sm:max-w-40 sm:text-sm">{{ auth()->user()->name }}</div><div class="hidden text-xs text-slate-500 sm:block">Siswa</div></div>
-            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-indigo-50 font-bold text-indigo-700">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+            <span class="hidden size-9 shrink-0 place-items-center rounded-full bg-indigo-50 font-bold text-indigo-700 sm:grid">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
         </div>
     </div>
 @else

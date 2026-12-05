@@ -1,8 +1,8 @@
 <x-app-layout><x-slot name="header"><h1 class="h4 fw-bold mb-0">{{ $session->exam->title }}</h1></x-slot>
 <x-slot name="examBar">
- <div class="d-flex align-items-center gap-2 gap-sm-3">
+ <div class="d-flex align-items-center flex-wrap gap-2 gap-sm-3">
   <div class="text-truncate fw-semibold d-none d-lg-block" style="max-width:22rem">{{ $session->exam->title }}</div>
-  <div class="ms-lg-auto d-flex align-items-center gap-2 text-secondary"><i class="bi bi-stopwatch fs-5"></i><span class="small d-none d-sm-inline">Sisa waktu</span><span id="timer" class="fw-bold font-monospace text-dark" style="font-size:1.55rem;line-height:1"></span></div>
+  <span id="cur-q" class="cur-q ms-lg-auto"></span><div class="d-flex align-items-center gap-2 text-secondary"><i class="bi bi-stopwatch fs-5"></i><span class="small d-none d-sm-inline">Sisa waktu</span><span id="timer" class="fw-bold font-monospace text-dark" style="font-size:1.55rem;line-height:1"></span></div>
   <form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form>
  </div>
 </x-slot>
@@ -132,9 +132,28 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  .q textarea.form-control{font-size:1.3rem;line-height:1.9rem}
  .q .btn{font-size:1.2rem;min-height:3.3rem}
  .question-nav .btn{font-size:1.1rem;min-height:2.9rem;width:3.2rem!important;flex-basis:3.2rem}
- #timer{font-size:1.45rem!important}
+ #timer{font-size:1.4rem!important}
+ .q-head{font-size:1.1rem}.q-head b{font-size:1.5rem}.q-state{font-size:1rem}
 }
-.opt-letter{font-weight:700;color:#4f46e5;margin-right:.45rem}
+.opt-letter{font-weight:700;color:#0f172a;margin-right:.45rem}
+/* Tampilan ujian: sederhana, berbingkai garis tepi (tanpa bayangan) */
+.q.card{border:2px solid #cbd5e1!important;border-radius:.9rem;box-shadow:none!important;background:#fff}
+.q .list-group{display:flex;flex-direction:column;gap:.75rem}
+.q .list-group-item,.q .list-group-item+.list-group-item{border:2px solid #cbd5e1!important;border-radius:.75rem!important;background:#fff}
+.q .list-group-item:hover{border-color:#64748b!important;background:#f8fafc}
+.q .list-group-item:has(input:checked){border-color:#0f172a!important;background:#f1f5f9;box-shadow:inset 0 0 0 1px #0f172a}
+.q textarea.form-control{border:2px solid #cbd5e1;border-radius:.75rem}
+.q textarea.form-control:focus{border-color:#0f172a;box-shadow:none}
+.question-nav .btn{border:2px solid #cbd5e1;border-radius:.6rem;background:#fff;color:#334155}
+.question-nav .btn-success{background:#0f172a;border-color:#0f172a;color:#fff}
+.question-nav .btn-warning{background:#fef3c7;border-color:#d97706;color:#92400e}
+.question-nav .btn.border-dark{box-shadow:0 0 0 2px #fff,0 0 0 4px #0f172a;border-color:#0f172a}
+.student-timer{display:none}
+.cur-q{border:2px solid #0f172a;border-radius:.6rem;padding:.15rem .55rem;font-weight:700;font-size:.95rem;white-space:nowrap;color:#0f172a}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin:0 0 1rem;padding-bottom:.75rem;border-bottom:2px solid #e2e8f0;font-size:1.05rem;color:#475569}
+.q-head b{color:#0f172a;font-size:1.3rem}
+.q-state{border:2px solid #cbd5e1;border-radius:999px;padding:.1rem .75rem;font-size:.9rem;font-weight:600;white-space:nowrap}
+.q-state.done{border-color:#0f172a;background:#0f172a;color:#fff}
 /* Soal tidak bisa diseleksi/disalin (kolom jawaban esai tetap bisa diketik) */
 .q,.q *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .q textarea{-webkit-user-select:text;user-select:text}
@@ -184,9 +203,11 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  let aq=ls.get('aq',{}), vq=ls.get('vq',[]);
  const pendingA=()=>Object.keys(aq).length;
  function bar(){
-  const n=pendingA()+vq.length, el=$('net-bar');
-  if(!offline&&!n){el.classList.add('d-none');return;}
-  let t=offline?'Koneksi terputus. Jawaban disimpan sementara di perangkat dan dikirim otomatis saat tersambung kembali.':'Mengirim data yang tertunda…';
+  const n=pendingA()+vq.length, el=$('net-bar'), now=Date.now();
+  // tampil hanya bila offline, atau ada data tertahan > 6 detik (pengiriman normal selesai < 1 detik)
+  const stuck=Object.values(aq).some(x=>now-x.ts>6000)||vq.some(x=>now-Date.parse(x.at)>6000);
+  if(!offline&&!stuck){el.classList.add('d-none');return;}
+  let t=offline?'Koneksi terputus. Jawaban disimpan sementara di perangkat dan dikirim otomatis saat tersambung kembali.':'Pengiriman jawaban tertunda, mencoba lagi…';
   if(n)t+=' ('+n+' belum terkirim)';
   if(n&&typeof left==='number'&&left<=120)t+=' Waktu hampir habis: jawaban yang belum terkirim akan hilang jika waktu habis sebelum koneksi pulih.';
   el.querySelector('span').textContent=t; el.classList.remove('d-none');
@@ -196,7 +217,10 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 
  // ---------- jawaban: simpan lokal dulu, kirim ke server, ulangi bila gagal ----------
  const boxes=[...document.querySelectorAll('.q')];
- function markAnswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='1';paint(i);}
+ // Penanda "Soal ke-… dari …" + status terjawab di tiap soal
+ const setState=i=>{const st=boxes[i].querySelector('.q-state');if(!st)return;const done=$('nb'+i).dataset.ans==='1';st.textContent=done?'Sudah dijawab':'Belum dijawab';st.classList.toggle('done',done);};
+ boxes.forEach((b,i)=>{const h=document.createElement('div');h.className='q-head';h.innerHTML='<span>Soal <b>'+(i+1)+'</b> dari '+boxes.length+'</span><span class="q-state"></span>';b.prepend(h);setState(i);});
+ function markAnswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='1';paint(i);setState(i);}
  save=function(box,payload){aq[box.dataset.id]={payload,ts:Date.now()};persist();markAnswered(box);flushAnswers();};
  let flushing=false;
  async function flushAnswers(){
@@ -297,9 +321,14 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
   }catch(e){netDown();}
   if(pendingA())flushAnswers(); if(vq.length)flushViol();
  },15000);
+ setInterval(bar,3000);
  window.addEventListener('offline',()=>{offline=true;bar();});
  window.addEventListener('online',()=>{offline=false;bar();flushAnswers();flushViol();if(!initOK)doInit();});
  bar(); if(pendingA())flushAnswers(); if(vq.length)flushViol();
+
+ // nomor soal aktif di bilah atas
+ const updateCur=()=>{$('cur-q').innerHTML='<span class="d-none d-sm-inline">Soal </span>'+(cur+1)+'/'+boxes.length;};
+ const baseGo=go; go=function(n){baseGo(n);updateCur();window.scrollTo(0,0);}; updateCur();
 
  // ---------- gambar soal (dimuat di awal agar tetap tampil saat koneksi putus) ----------
  boxes.forEach(b=>{

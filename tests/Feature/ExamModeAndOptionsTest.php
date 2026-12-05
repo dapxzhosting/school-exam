@@ -26,6 +26,9 @@ class ExamModeAndOptionsTest extends TestCase {
         $this->assertLessThan(strpos($html, 'class="question-nav'), strpos($html, 'id="timer"'));
         $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="timer"')); // waktu berada di dalam bilah atas
         $this->assertStringNotContainsString('student-timer card', $html);
+        $this->assertStringContainsString('id="cur-q"', $html);            // penanda nomor soal aktif di bilah atas
+        $this->assertStringContainsString('Plus+Jakarta+Sans', $html);       // font baru dimuat
+        $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="cur-q"'));
         // halaman lain tetap punya tombol keluar
         $this->actingAs($a)->get(route('siswa.index'))->assertOk()->assertSee(route('logout'), false);
     }
