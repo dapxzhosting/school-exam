@@ -26,6 +26,9 @@ class ExamModeAndOptionsTest extends TestCase {
         $this->assertLessThan(strpos($html, 'class="question-nav'), strpos($html, 'id="timer"'));
         $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="timer"')); // waktu berada di dalam bilah atas
         $this->assertStringNotContainsString('student-timer card', $html);
+        $this->assertStringContainsString('id="exam-bar"', $html);                      // bilah bawah tetap
+        $this->assertSame(1, substr_count($html, 'id="btn-prev"'));                      // tombol Sebelumnya hanya satu (tidak lagi di tiap kartu)
+        $this->assertGreaterThan(strrpos($html, 'class="q card'), strpos($html, 'id="exam-bar"'));
         $this->assertStringContainsString('id="cur-q"', $html);            // penanda nomor soal aktif di bilah atas
         $this->assertStringContainsString('Plus+Jakarta+Sans', $html);       // font baru dimuat
         $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="cur-q"'));
