@@ -3,7 +3,6 @@
  <div class="d-flex align-items-center flex-wrap gap-2 gap-sm-3">
   <div class="text-truncate fw-semibold d-none d-lg-block" style="max-width:22rem">{{ $session->exam->title }}</div>
   <span id="cur-q" class="cur-q ms-lg-auto"></span><div class="d-flex align-items-center gap-2 text-secondary"><i class="bi bi-stopwatch fs-5"></i><span class="small d-none d-sm-inline">Sisa waktu</span><span id="timer" class="fw-bold font-monospace text-dark" style="font-size:1.55rem;line-height:1"></span></div>
-  <form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-sm px-3"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form>
  </div>
 </x-slot>
 <div id="warn" class="d-none"></div>
@@ -19,15 +18,18 @@
  @else<textarea name="q{{ $q->id }}" rows="7" class="form-control" placeholder="Tulis jawabanmu di sini...">{{ $answers[$q->id]->text ?? '' }}</textarea>@endif
  <div class="d-flex justify-content-between mt-4">
   <button type="button" onclick="go({{ $i-1 }})" class="btn btn-light"><i class="bi bi-chevron-left"></i> Sebelumnya</button>
-  <button type="button" onclick="flag({{ $i }})" class="btn btn-outline-warning">Ragu-ragu</button>
   <button type="button" onclick="go({{ $i+1 }})" class="btn btn-light">Berikutnya <i class="bi bi-chevron-right"></i></button></div>
 </div>@endforeach
+@php $finVisible = $questions->every(fn ($q) => isset($answers[$q->id]) && (($answers[$q->id]->option_id ?? null) || trim((string) ($answers[$q->id]->text ?? '')) !== '')); @endphp
+<div id="fin-wrap" class="fin-wrap {{ $finVisible ? '' : 'd-none' }}">
+ <p class="fin-note"><i class="bi bi-check-circle me-1"></i>Semua soal sudah terjawab. Periksa kembali jawabanmu, lalu tekan Selesai.</p>
+ <form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-lg w-100"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form>
+</div>
 <script>
 const total={{ $questions->count() }}, csrf=document.querySelector('meta[name=csrf-token]').content, H={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf};
 let cur=0, left={{ $remaining }}, t;
 function paint(i){const b=document.getElementById('nb'+i);b.className='btn btn-sm '+(b.dataset.flag==='1'?'btn-warning':b.dataset.ans==='1'?'btn-success':'btn-outline-secondary')+(i===cur?' border-3 border-dark':'');}
 function go(n){const o=cur;document.getElementById('q'+cur).classList.add('d-none');cur=Math.max(0,Math.min(total-1,n));document.getElementById('q'+cur).classList.remove('d-none');paint(o);paint(cur);}
-function flag(i){const b=document.getElementById('nb'+i);b.dataset.flag=b.dataset.flag==='1'?'0':'1';paint(i);}
 function save(box,payload){
  fetch("{{ route('siswa.answer',$session) }}",{method:'POST',headers:H,body:JSON.stringify({question_id:box.dataset.id,...payload})})
  .then(r=>{if(r.ok){const i=[...document.querySelectorAll('.q')].indexOf(box);document.getElementById('nb'+i).dataset.ans='1';paint(i);}else if(r.status==409)location.reload();});
@@ -150,6 +152,8 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 .question-nav .btn.border-dark{box-shadow:0 0 0 2px #fff,0 0 0 4px #0f172a;border-color:#0f172a}
 .student-timer{display:none}
 .cur-q{border:2px solid #0f172a;border-radius:.6rem;padding:.15rem .55rem;font-weight:700;font-size:.95rem;white-space:nowrap;color:#0f172a}
+.fin-wrap{margin-top:1rem;padding:1rem;border:2px solid #0f172a;border-radius:.9rem;background:#fff}
+.fin-note{margin:0 0 .75rem;font-size:1.05rem;color:#334155}
 .q-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin:0 0 1rem;padding-bottom:.75rem;border-bottom:2px solid #e2e8f0;font-size:1.05rem;color:#475569}
 .q-head b{color:#0f172a;font-size:1.3rem}
 .q-state{border:2px solid #cbd5e1;border-radius:999px;padding:.1rem .75rem;font-size:.9rem;font-weight:600;white-space:nowrap}
@@ -217,11 +221,17 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 
  // ---------- jawaban: simpan lokal dulu, kirim ke server, ulangi bila gagal ----------
  const boxes=[...document.querySelectorAll('.q')];
+ // Samakan status "terjawab" dengan isi formulir (esai kosong = belum dijawab)
+ boxes.forEach((b,i)=>{const ta=b.querySelector('textarea');const done=!!b.querySelector('input[type=radio]:checked')||(!!ta&&ta.value.trim()!=='');$('nb'+i).dataset.ans=done?'1':'0';paint(i);});
+ // Tombol Selesai hanya muncul setelah semua soal terjawab
+ function updateFinish(){$('fin-wrap').classList.toggle('d-none',!boxes.every((_,i)=>$('nb'+i).dataset.ans==='1'));}
+ updateFinish();
  // Penanda "Soal ke-… dari …" + status terjawab di tiap soal
  const setState=i=>{const st=boxes[i].querySelector('.q-state');if(!st)return;const done=$('nb'+i).dataset.ans==='1';st.textContent=done?'Sudah dijawab':'Belum dijawab';st.classList.toggle('done',done);};
  boxes.forEach((b,i)=>{const h=document.createElement('div');h.className='q-head';h.innerHTML='<span>Soal <b>'+(i+1)+'</b> dari '+boxes.length+'</span><span class="q-state"></span>';b.prepend(h);setState(i);});
- function markAnswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='1';paint(i);setState(i);}
- save=function(box,payload){aq[box.dataset.id]={payload,ts:Date.now()};persist();markAnswered(box);flushAnswers();};
+ function markAnswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='1';paint(i);setState(i);updateFinish();}
+ function markUnanswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='0';paint(i);setState(i);updateFinish();}
+ save=function(box,payload){aq[box.dataset.id]={payload,ts:Date.now()};persist();(typeof payload.text==='string'&&payload.text.trim()==='')?markUnanswered(box):markAnswered(box);flushAnswers();};
  let flushing=false;
  async function flushAnswers(){
   if(flushing)return; flushing=true; let retry=false;

@@ -32,6 +32,17 @@ class ExamModeAndOptionsTest extends TestCase {
         // halaman lain tetap punya tombol keluar
         $this->actingAs($a)->get(route('siswa.index'))->assertOk()->assertSee(route('logout'), false);
     }
+    public function test_selesai_muncul_hanya_setelah_semua_soal_terjawab_dan_tanpa_ragu_ragu(): void {
+        [$e, $q, , $a] = $this->world();
+        $s = ExamSession::create(['exam_id' => $e->id, 'user_id' => $a->id, 'started_at' => now()]);
+        $html = $this->actingAs($a)->get(route('siswa.show', $s))->assertOk()->assertDontSee('Ragu-ragu')->getContent();
+        $this->assertStringContainsString('id="fin-wrap" class="fin-wrap d-none"', $html);                       // belum terjawab -> tersembunyi
+        $this->assertGreaterThan(strrpos($html, 'class="q card'), strpos($html, 'id="fin"'));                    // tombol ada di bawah soal, bukan di bilah atas
+        $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="timer"'));
+        $this->assertGreaterThan(strpos($html, '</header>'), strpos($html, 'id="fin"'));
+        \App\Models\Answer::create(['exam_session_id' => $s->id, 'question_id' => $q->id, 'option_id' => $q->options()->first()->id]);
+        $this->actingAs($a)->get(route('siswa.show', $s))->assertOk()->assertSee('id="fin-wrap" class="fin-wrap "', false);
+    }
     public function test_pilihan_ganda_wajib_lima_opsi(): void {
         [, , $t, , $sub] = $this->world();
         $base = ['subject_id' => $sub->id, 'type' => 'mcq', 'body' => 'Soal baru', 'points' => 5, 'correct' => 2];
