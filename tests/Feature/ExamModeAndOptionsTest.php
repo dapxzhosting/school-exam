@@ -23,12 +23,15 @@ class ExamModeAndOptionsTest extends TestCase {
         [$e, , , $a] = $this->world();
         $s = ExamSession::create(['exam_id' => $e->id, 'user_id' => $a->id, 'started_at' => now()]);
         $html = $this->actingAs($a)->get(route('siswa.show', $s))->assertOk()->assertSee('Budi Santoso')->assertDontSee(route('logout'), false)->assertDontSee('aria-label="Keluar"', false)->getContent();
-        $this->assertLessThan(strpos($html, 'class="question-nav'), strpos($html, 'id="timer"'));
+        $this->assertLessThan(strpos($html, 'class="q card'), strpos($html, 'id="timer"'));
         $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="timer"')); // waktu berada di dalam bilah atas
         $this->assertStringNotContainsString('student-timer card', $html);
-        $this->assertStringContainsString('id="exam-bar"', $html);                      // bilah bawah tetap
-        $this->assertSame(1, substr_count($html, 'id="btn-prev"'));                      // tombol Sebelumnya hanya satu (tidak lagi di tiap kartu)
-        $this->assertGreaterThan(strrpos($html, 'class="q card'), strpos($html, 'id="exam-bar"'));
+        // urutan: soal + jawaban (atas) -> Selesai -> nomor soal (bawah)
+        $this->assertSame(1, substr_count($html, 'Sebelumnya'));                         // tombol Sebelumnya ada di dalam kartu soal
+        $this->assertGreaterThan(strrpos($html, 'class="q card'), strpos($html, 'id="fin-wrap"'));
+        $this->assertGreaterThan(strpos($html, 'id="fin-wrap"'), strpos($html, 'class="question-nav'));
+        $this->assertStringNotContainsString('id="exam-bar"', $html);
+        $this->assertStringContainsString('autocomplete="off"', $html);                  // browser tidak memulihkan pilihan lama
         $this->assertStringContainsString('id="cur-q"', $html);            // penanda nomor soal aktif di bilah atas
         $this->assertStringContainsString('Plus+Jakarta+Sans', $html);       // font baru dimuat
         $this->assertLessThan(strpos($html, '</header>'), strpos($html, 'id="cur-q"'));

@@ -10,21 +10,22 @@
  <div class="display-4 text-danger"><i class="bi bi-exclamation-octagon"></i></div><h5 class="fw-bold mt-2">Peringatan pelanggaran</h5>
  <p class="text-secondary">Kamu meninggalkan halaman ujian. Pelanggaran: <b id="vio-n"></b>. Ujian otomatis dikumpulkan jika batas tercapai.</p>
  <button class="btn btn-danger px-4 mx-auto" data-bs-dismiss="modal">Saya mengerti</button></div></div></div>
-<div class="question-nav d-flex flex-wrap gap-1 mb-3">@foreach($questions as $i=>$q)<button type="button" id="nb{{ $i }}" data-ans="{{ isset($answers[$q->id]) ? 1 : 0 }}" data-flag="0" onclick="go({{ $i }})" class="btn btn-sm btn-outline-secondary" style="width:2.5rem">{{ $i+1 }}</button>@endforeach</div>
 @foreach($questions as $i=>$q)
 <div class="q card p-4 {{ $i ? 'd-none' : '' }}" id="q{{ $i }}" data-id="{{ $q->id }}">
  <p class="mb-3"><span class="fw-bold text-primary">{{ $i+1 }}.</span> {!! nl2br(e($q->body)) !!}</p>
- @if($q->type==='mcq')<div class="list-group">@foreach($q->options as $o)<label class="list-group-item list-group-item-action d-flex gap-3"><input class="form-check-input mt-1" type="radio" name="q{{ $q->id }}" value="{{ $o->id }}" @checked(($answers[$q->id]->option_id ?? null)==$o->id)><span>{{ $o->label }}</span></label>@endforeach</div>
- @else<textarea name="q{{ $q->id }}" rows="7" class="form-control" placeholder="Tulis jawabanmu di sini...">{{ $answers[$q->id]->text ?? '' }}</textarea>@endif
+ @if($q->type==='mcq')<div class="list-group">@foreach($q->options as $o)<label class="list-group-item list-group-item-action d-flex gap-3"><input class="form-check-input mt-1" type="radio" autocomplete="off" name="q{{ $q->id }}" value="{{ $o->id }}" @checked(($answers[$q->id]->option_id ?? null)==$o->id)><span>{{ $o->label }}</span></label>@endforeach</div>
+ @else<textarea name="q{{ $q->id }}" rows="7" autocomplete="off" class="form-control" placeholder="Tulis jawabanmu di sini...">{{ $answers[$q->id]->text ?? '' }}</textarea>@endif
+ <div class="q-foot">
+  <button type="button" onclick="go({{ $i-1 }})" class="btn"><i class="bi bi-chevron-left"></i> Sebelumnya</button>
+  <button type="button" onclick="go({{ $i+1 }})" class="btn">Berikutnya <i class="bi bi-chevron-right"></i></button>
+ </div>
 </div>@endforeach
 @php $finVisible = $questions->every(fn ($q) => isset($answers[$q->id]) && (($answers[$q->id]->option_id ?? null) || trim((string) ($answers[$q->id]->text ?? '')) !== '')); @endphp
-<div class="exam-spacer" aria-hidden="true"></div>
-<div class="exam-bar" id="exam-bar"><div class="exam-bar-in">
- <div id="fin-wrap" class="fin-wrap {{ $finVisible ? '' : 'd-none' }}"><form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-lg w-100"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form></div>
- <div class="exam-nav">
-  <button type="button" id="btn-prev" onclick="go(cur-1)" class="btn"><i class="bi bi-chevron-left"></i> Sebelumnya</button>
-  <button type="button" id="btn-next" onclick="go(cur+1)" class="btn">Berikutnya <i class="bi bi-chevron-right"></i></button>
- </div></div></div>
+<div id="fin-wrap" class="fin-wrap {{ $finVisible ? '' : 'd-none' }}"><form id="fin" method="POST" action="{{ route('siswa.finish',$session) }}" data-confirm-fn="finMsg" data-title="Selesaikan ujian?" data-variant="success" data-icon="check2-circle" data-ok-text="Ya, selesaikan">@csrf<button class="btn btn-success btn-lg w-100"><i class="bi bi-check2-circle me-1"></i>Selesai</button></form></div>
+<div class="nav-box">
+ <div class="nav-title"><span>Nomor soal</span><span class="nav-legend"><span><i class="on"></i>Dijawab</span><span><i></i>Belum</span></span></div>
+ <div class="question-nav d-flex flex-wrap gap-1 mb-3">@foreach($questions as $i=>$q)<button type="button" id="nb{{ $i }}" data-ans="{{ isset($answers[$q->id]) ? 1 : 0 }}" data-flag="0" onclick="go({{ $i }})" class="btn btn-sm btn-outline-secondary" style="width:2.5rem">{{ $i+1 }}</button>@endforeach</div>
+</div>
 <script>
 const total={{ $questions->count() }}, csrf=document.querySelector('meta[name=csrf-token]').content, H={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf};
 let cur=0, left={{ $remaining }}, t;
@@ -132,7 +133,8 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  .q .form-check-input{width:1.7rem;height:1.7rem}
  .q textarea.form-control{font-size:1.3rem;line-height:1.9rem}
  .q .btn{font-size:1.2rem;min-height:3.3rem}
- .exam-nav .btn{font-size:1.2rem;min-height:3.4rem}
+ .q-foot .btn,.fin-wrap .btn{font-size:1.2rem;min-height:3.4rem}
+ .nav-box{padding:.85rem}
  #timer{font-size:1.4rem!important}
  .q-head{font-size:1.1rem}.q-head b{font-size:1.5rem}.q-state{font-size:1rem}
 }
@@ -151,16 +153,18 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 .question-nav .btn.border-dark{box-shadow:0 0 0 2px #fff,0 0 0 4px #0f172a;border-color:#0f172a}
 .student-timer{display:none}
 .cur-q{border:2px solid #0f172a;border-radius:.6rem;padding:.15rem .55rem;font-weight:700;font-size:.95rem;white-space:nowrap;color:#0f172a}
-/* Tata letak baru: strip nomor soal satu baris + bilah bawah tetap (Selesai selalu terlihat) */
-.question-nav{position:relative;flex-wrap:nowrap!important;overflow-x:auto;gap:.4rem!important;padding:.15rem .15rem .55rem;margin-bottom:.5rem!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.question-nav .btn{flex:0 0 2.7rem!important;width:2.7rem!important;min-height:2.7rem!important;padding:0!important;font-size:1rem!important;scroll-snap-align:center}
-.exam-spacer{height:calc(var(--bar-h,9rem) + 1rem)}
-.exam-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:2px solid #0f172a;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom))}
-.exam-bar-in{max-width:56rem;margin:0 auto;display:flex;flex-direction:column;gap:.6rem}
-.exam-nav{display:flex;gap:.6rem}
-.exam-nav .btn{flex:1;min-height:3.2rem;border:2px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font-size:1.1rem;font-weight:600}
-.exam-nav .btn:disabled{opacity:.4}
-.fin-wrap .btn{min-height:3.3rem;font-size:1.15rem;font-weight:700;border-radius:.75rem}
+/* Urutan halaman: soal + jawaban (atas) -> Selesai -> nomor soal (bawah) */
+.q-foot{display:flex;gap:.75rem;margin-top:1.5rem}
+.q-foot .btn{flex:1;min-height:3.2rem;border:2px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font-size:1.1rem;font-weight:600}
+.fin-wrap{margin-top:1rem}
+.fin-wrap .btn{width:100%;min-height:3.3rem;font-size:1.15rem;font-weight:700;border-radius:.75rem}
+.nav-box{margin-top:1rem;padding:1rem;border:2px solid #cbd5e1;border-radius:.9rem;background:#fff}
+.nav-title{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem;font-weight:700;color:#0f172a}
+.nav-legend{display:flex;gap:.9rem;font-size:.85rem;font-weight:500;color:#475569}
+.nav-legend i{display:inline-block;width:.9rem;height:.9rem;margin-right:.3rem;border:2px solid #cbd5e1;border-radius:.25rem;vertical-align:-.12rem}
+.nav-legend i.on{background:#0f172a;border-color:#0f172a}
+.question-nav{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(3rem,1fr));gap:.5rem!important;overflow:visible;padding:.2rem;margin:0!important}
+.question-nav .btn{width:auto!important;flex:none!important;min-height:3rem!important;padding:0!important;font-size:1.05rem!important}
 .q-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin:0 0 1rem;padding-bottom:.75rem;border-bottom:2px solid #e2e8f0;font-size:1.05rem;color:#475569}
 .q-head b{color:#0f172a;font-size:1.3rem}
 .q-state{border:2px solid #cbd5e1;border-radius:999px;padding:.1rem .75rem;font-size:.9rem;font-weight:600;white-space:nowrap}
@@ -180,7 +184,7 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 #stale{display:none;z-index:2100}
 .fs-card{width:min(100%,32rem);border-radius:1.25rem;background:#fff;padding:2rem;text-align:center;box-shadow:0 24px 70px rgb(0 0 0/35%)}
 .fs-card p{font-size:1.05rem;line-height:1.7rem;color:#475569}
-#net-bar{position:fixed;left:0;right:0;bottom:var(--bar-h,0px);z-index:45;padding:.7rem 1rem;background:#b45309;color:#fff;text-align:center;font-size:.95rem}
+#net-bar{position:fixed;left:0;right:0;bottom:0;z-index:1500;padding:.7rem 1rem;background:#b45309;color:#fff;text-align:center;font-size:.95rem}
 </style>
 
 <div id="fs-gate" role="dialog" aria-modal="true" aria-labelledby="fs-gate-t">
@@ -229,7 +233,9 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  // ---------- jawaban: simpan lokal dulu, kirim ke server, ulangi bila gagal ----------
  const boxes=[...document.querySelectorAll('.q')];
  // Samakan status "terjawab" dengan isi formulir (esai kosong = belum dijawab)
- boxes.forEach((b,i)=>{const ta=b.querySelector('textarea');const done=!!b.querySelector('input[type=radio]:checked')||(!!ta&&ta.value.trim()!=='');$('nb'+i).dataset.ans=done?'1':'0';paint(i);});
+ const syncAnswered=()=>boxes.forEach((b,i)=>{const ta=b.querySelector('textarea');const done=!!b.querySelector('input[type=radio]:checked')||(!!ta&&ta.value.trim()!=='');$('nb'+i).dataset.ans=done?'1':'0';paint(i);});
+ syncAnswered();
+ let touched=false; // sudah ada interaksi siswa? (jangan timpa pilihan yang baru dibuat)
  // Tombol Selesai hanya muncul setelah semua soal terjawab
  function updateFinish(){$('fin-wrap').classList.toggle('d-none',!boxes.every((_,i)=>$('nb'+i).dataset.ans==='1'));}
  updateFinish();
@@ -238,7 +244,7 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  boxes.forEach((b,i)=>{const h=document.createElement('div');h.className='q-head';h.innerHTML='<span>Soal <b>'+(i+1)+'</b> dari '+boxes.length+'</span><span class="q-state"></span>';b.prepend(h);setState(i);});
  function markAnswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='1';paint(i);setState(i);updateFinish();}
  function markUnanswered(box){const i=boxes.indexOf(box);if(i<0)return;$('nb'+i).dataset.ans='0';paint(i);setState(i);updateFinish();}
- save=function(box,payload){aq[box.dataset.id]={payload,ts:Date.now()};persist();(typeof payload.text==='string'&&payload.text.trim()==='')?markUnanswered(box):markAnswered(box);flushAnswers();};
+ save=function(box,payload){touched=true;aq[box.dataset.id]={payload,ts:Date.now()};persist();(typeof payload.text==='string'&&payload.text.trim()==='')?markUnanswered(box):markAnswered(box);flushAnswers();};
  let flushing=false;
  async function flushAnswers(){
   if(flushing)return; flushing=true; let retry=false;
@@ -256,12 +262,23 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
   if(retry||pendingA())setTimeout(flushAnswers,retry?300:8000);
  }
  // pulihkan jawaban yang belum terkirim ke formulir (mis. halaman dimuat ulang saat offline)
- Object.keys(aq).forEach(qid=>{
-  const box=boxes.find(b=>b.dataset.id===qid); if(!box)return; const p=aq[qid].payload;
-  if(p.option_id){const r=box.querySelector('input[type=radio][value="'+p.option_id+'"]');if(r)r.checked=true;}
-  if(typeof p.text==='string'){const ta=box.querySelector('textarea');if(ta)ta.value=p.text;}
-  markAnswered(box);
- });
+ function restorePending(){
+  Object.keys(aq).forEach(qid=>{
+   const box=boxes.find(b=>b.dataset.id===qid); if(!box)return; const p=aq[qid].payload;
+   if(p.option_id){const r=box.querySelector('input[type=radio][value="'+p.option_id+'"]');if(r)r.checked=true;}
+   if(typeof p.text==='string'){const ta=box.querySelector('textarea');if(ta)ta.value=p.text;}
+   markAnswered(box);
+  });
+ }
+ // Browser (terutama Chrome Android) bisa memulihkan pilihan lama setelah muat ulang. Status selalu mengikuti data server.
+ function applyState(){
+  boxes.forEach(b=>{b.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.defaultChecked;});const ta=b.querySelector('textarea');if(ta)ta.value=ta.defaultValue;});
+  syncAnswered(); restorePending(); boxes.forEach((_,i)=>setState(i)); updateFinish();
+ }
+ applyState();
+ window.addEventListener('load',()=>{if(!touched){applyState();setTimeout(()=>{if(!touched)applyState();},500);}});
+ // Klik pada pilihan yang sudah tampak terpilih tetapi belum tersimpan: simpan sekarang (klik pada pilihan yang sama tidak memicu "change")
+ boxes.forEach((b,i)=>b.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('click',()=>setTimeout(()=>{if(r.checked&&$('nb'+i).dataset.ans!=='1')save(b,{option_id:r.value});},0))));
  document.querySelectorAll('.q textarea').forEach(t=>t.maxLength=10000);
  // Huruf A–E di depan opsi pilihan ganda (mengikuti urutan tampil, termasuk bila opsi diacak)
  boxes.forEach(b=>b.querySelectorAll('.list-group-item>span').forEach((sp,i)=>{
@@ -344,14 +361,7 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  bar(); if(pendingA())flushAnswers(); if(vq.length)flushViol();
 
  // nomor soal aktif di bilah atas
- const strip=document.querySelector('.question-nav'), eb=$('exam-bar');
- const setBarH=()=>document.documentElement.style.setProperty('--bar-h',eb.offsetHeight+'px');
- setBarH(); if(window.ResizeObserver)new ResizeObserver(setBarH).observe(eb);
- const updateCur=()=>{
-  $('cur-q').innerHTML='<span class="d-none d-sm-inline">Soal </span>'+(cur+1)+'/'+boxes.length;
-  $('btn-prev').disabled=cur===0; $('btn-next').disabled=cur===boxes.length-1;
-  const b=$('nb'+cur); if(b&&strip)strip.scrollTo({left:b.offsetLeft-(strip.clientWidth-b.offsetWidth)/2,behavior:'smooth'});
- };
+ const updateCur=()=>{$('cur-q').innerHTML='<span class="d-none d-sm-inline">Soal </span>'+(cur+1)+'/'+boxes.length;};
  const baseGo=go; go=function(n){baseGo(n);updateCur();window.scrollTo(0,0);}; updateCur();
 
  // ---------- gambar soal (dimuat di awal agar tetap tampil saat koneksi putus) ----------
