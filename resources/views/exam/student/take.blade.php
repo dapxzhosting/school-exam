@@ -184,6 +184,10 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
 #stale{display:none;z-index:2100}
 .fs-card{width:min(100%,32rem);border-radius:1.25rem;background:#fff;padding:2rem;text-align:center;box-shadow:0 24px 70px rgb(0 0 0/35%)}
 .fs-card p{font-size:1.05rem;line-height:1.7rem;color:#475569}
+#ann{position:fixed;top:4.25rem;left:.75rem;right:.75rem;z-index:2100;max-width:40rem;margin:0 auto}
+.ann-in{display:flex;gap:.75rem;align-items:flex-start;padding:.9rem 1rem;border:2px solid #0f172a;border-radius:.9rem;background:#fff;color:#0f172a;font-size:1.05rem}
+.ann-in i{font-size:1.4rem;line-height:1.2}
+.ann-in .btn{margin-left:auto;border:2px solid #cbd5e1;border-radius:.6rem;background:#fff;font-weight:600}
 #net-bar{position:fixed;left:0;right:0;bottom:0;z-index:1500;padding:.7rem 1rem;background:#b45309;color:#fff;text-align:center;font-size:.95rem}
 </style>
 
@@ -197,6 +201,7 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  </div>
 </div>
 <div id="stale" role="alertdialog" aria-modal="true"><div class="fs-card"><div class="display-4 text-danger"><i class="bi bi-window-stack"></i></div><h2 class="fw-bold mt-2 fs-3">Ujian dibuka di tab lain</h2><p class="mt-2">Ujian ini sedang dibuka di tab atau perangkat lain. Tutup halaman ini dan lanjutkan di tab yang baru.</p></div></div>
+<div id="ann" class="d-none" role="alert"><div class="ann-in"><i class="bi bi-megaphone"></i><div><b>Pengumuman dari guru</b><div id="ann-body"></div></div><button type="button" id="ann-ok" class="btn btn-sm">Tutup</button></div></div>
 <div id="net-bar" class="d-none" role="status"><i class="bi bi-wifi-off me-2"></i><span></span></div>
 <div id="zoom" role="dialog" aria-label="Gambar soal diperbesar"><img id="zoom-img" alt="Gambar soal diperbesar"></div>
 
@@ -337,6 +342,18 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  if(ok)ok.addEventListener('click',()=>{if(reqFS&&!inFS()&&!ended)goFS();});
 
  // ---------- deteksi muat ulang & tab ganda ----------
+ // ---------- pengumuman guru & sinkron sisa waktu (dari detak) ----------
+ let annSince=ls.get('ann',0); const annQ=[];
+ function showAnn(){const a=annQ[0];if(!a){$('ann').classList.add('d-none');return;}$('ann-body').textContent=a.body;$('ann').classList.remove('d-none');}
+ $('ann-ok').addEventListener('click',()=>{annQ.shift();showAnn();});
+ function syncFromBeat(d){
+  (d.announcements||[]).forEach(a=>{if(a.id>annSince)annSince=a.id;annQ.push(a);});
+  if((d.announcements||[]).length){ls.set('ann',annSince);showAnn();if(navigator.vibrate)navigator.vibrate(200);}
+  if(typeof d.left==='number'&&Math.abs(d.left-left)>3){
+   if(d.left-left>30&&window.toast)toast('Waktu ujian ditambah oleh guru.','success');
+   left=d.left; // server adalah sumber kebenaran waktu
+  }
+ }
  async function doInit(){
   try{
    const r=await fetch(U.init,{method:'POST',headers:H,body:JSON.stringify({token:TOKEN})});
@@ -350,8 +367,8 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
   if(ended||blocked)return;
   if(!initOK){doInit();return;}
   try{
-   const r=await fetch(U.beat,{method:'POST',headers:H,body:JSON.stringify({token:TOKEN})});
-   if(r.ok){netUp();const d=await r.json();if(d.finished){location.href=indexURL;return;}if(d.stale){blocked=true;$('stale').style.display='flex';return;}}
+   const r=await fetch(U.beat,{method:'POST',headers:H,body:JSON.stringify({token:TOKEN,since:annSince})});
+   if(r.ok){netUp();const d=await r.json();if(d.finished){location.href=indexURL;return;}if(d.stale){blocked=true;$('stale').style.display='flex';return;}syncFromBeat(d);}
   }catch(e){netDown();}
   if(pendingA())flushAnswers(); if(vq.length)flushViol();
  },15000);
@@ -378,6 +395,7 @@ let w5=0,w1=0;setInterval(()=>{if(!w5&&left<=300&&left>60){w5=1;toast('Sisa wakt
  const inTA=e=>!!(e.target&&e.target.closest&&e.target.closest('textarea'));
  ['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{if(inTA(e))return;e.preventDefault();if(e.clipboardData)e.clipboardData.setData('text/plain','Soal ujian tidak dapat disalin.');}));
  ['selectstart','dragstart','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>{if(!inTA(e))e.preventDefault();}));
+ ['paste','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!inTA(e))return;e.preventDefault();if(window.toast)toast('Menempel teks tidak diizinkan saat ujian. Ketik jawabanmu sendiri.','warning');}));
  document.addEventListener('keydown',e=>{
   const k=(e.key||'').toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(mod&&['u','s','p'].includes(k))e.preventDefault();

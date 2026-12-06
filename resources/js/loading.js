@@ -63,7 +63,7 @@
     let pending = 0, pillT;
     window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
-        if (/\/guard\/(beat|init)|\/waktu/.test(url)) return origFetch(input, init);
+        if (/\/guard\/(beat|init)|\/waktu|\/pantau\/data/.test(url)) return origFetch(input, init);
         pending++;
         if (pending === 1) pillT = setTimeout(() => { if (ensure()) pill.classList.add('on'); }, SLOW_FETCH);
         const done = () => { pending = Math.max(0, pending - 1); if (!pending) { clearTimeout(pillT); pill?.classList.remove('on'); } };

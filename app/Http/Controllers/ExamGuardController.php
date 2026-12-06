@@ -36,7 +36,7 @@ class ExamGuardController extends Controller {
         DB::transaction(function () use ($session, $token, &$violated) {
             $s = ExamSession::whereKey($session->id)->lockForUpdate()->first();
             if ($s->page_token && $s->page_token !== $token) { $this->record($s, 'refresh_halaman'); $violated = true; }
-            $s->update(['page_token' => $token]);
+            $s->update(['page_token' => $token, 'last_seen_at' => now()]);
         });
         return $this->settle($session->fresh(), $violated);
     }
@@ -44,7 +44,14 @@ class ExamGuardController extends Controller {
     function beat(Request $r, ExamSession $session) {
         $this->own($session);
         $token = $this->token($r);
-        return ['stale' => !$session->finished_at && $session->page_token && $session->page_token !== $token, 'finished' => (bool) $session->finished_at];
+        $out = ['stale' => !$session->finished_at && $session->page_token && $session->page_token !== $token, 'finished' => (bool) $session->finished_at, 'announcements' => [], 'left' => null];
+        if ($session->finished_at) return $out;
+        $session->update(['last_seen_at' => now()]);
+        $out['left'] = max(0, (int) now()->diffInSeconds($session->deadline(), false));
+        // Pengumuman guru yang dibuat setelah siswa memulai ujian dan belum pernah ia lihat (since = id terakhir yang sudah dilihat).
+        $out['announcements'] = DB::table('exam_announcements')->where('exam_id', $session->exam_id)->where('id', '>', (int) $r->input('since', 0))
+            ->where('created_at', '>=', $session->started_at)->orderBy('id')->limit(5)->get(['id', 'body'])->all();
+        return $out;
     }
     // Pelanggaran yang gagal terkirim karena koneksi putus, dikirim ulang bersama waktu kejadiannya.
     function flush(Request $r, ExamSession $session) {
